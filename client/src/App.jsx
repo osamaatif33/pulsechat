@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { api, getToken, setToken } from './api.js';
 import Login from './Login.jsx';
+import Call from './Call.jsx';
 
 const fmtTime = d => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const fmtDay = d => new Date(d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
@@ -36,6 +37,8 @@ function Chat({ user, onLogout }) {
   const [newRoom, setNewRoom] = useState('');
   const [err, setErr] = useState('');
   const socketRef = useRef(null);
+  const callApi = useRef({});
+  const [notice, setNotice] = useState('');
   const activeRef = useRef(null);
   const bottom = useRef(null);
   const typingTimer = useRef(null);
@@ -148,7 +151,7 @@ function Chat({ user, onLogout }) {
         <div className="section"><span>Online ({people.length})</span></div>
         <ul className="people">
           {people.map(p => (
-            <li key={p.id}><Avatar name={p.name} color={p.color} size={24} /><span>{p.name}{p.id === user.id ? ' (you)' : ''}</span><i className="pip" /></li>
+            <li key={p.id}><Avatar name={p.name} color={p.color} size={24} /><span>{p.name}{p.id === user.id ? ' (you)' : ''}</span>{p.id !== user.id && <button className="icon callbtn" title={'Video call ' + p.name} aria-label={'Video call ' + p.name} onClick={() => { setMenu(false); callApi.current.start(p); }}>&#128249;</button>}<i className="pip" /></li>
           ))}
         </ul>
         <div className="me">
@@ -166,6 +169,7 @@ function Chat({ user, onLogout }) {
           {active && user.role === 'admin' && active.name !== 'general' && <button className="link danger" onClick={delRoom}>Delete room</button>}
         </header>
         {err && <div className="error bar" onClick={() => setErr('')}>{err}</div>}
+        {notice && <div className="notice bar" onClick={() => setNotice('')}>{notice}</div>}
         <div className="feed">
           {messages.map((m, i) => {
             const mine = m.userId === user.id;
@@ -194,6 +198,7 @@ function Chat({ user, onLogout }) {
           <button className="primary" disabled={!text.trim() || !connected}>Send</button>
         </form>
       </main>
+      <Call socketRef={socketRef} connected={connected} apiRef={callApi} onNotice={n => { setNotice(n); setTimeout(() => setNotice(''), 4000); }} />
     </div>
   );
 }

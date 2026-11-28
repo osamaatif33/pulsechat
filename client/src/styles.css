@@ -69,3 +69,19 @@ input { font: inherit; }
   .side.open { transform: none; } .scrim { display: block; position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 10; }
   .burger { display: block; } .msg { max-width: 92%; } .top, .feed, .composer, .typing { padding-left: 12px; padding-right: 12px; }
 }
+
+/* video call */
+.callbtn { width: 24px; height: 24px; font-size: 13px; } .notice.bar { background: #eef2ff; color: #3730a3; border-bottom: 1px solid #c7d2fe; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+.call-ring { position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,.6); display: grid; place-items: center; }
+.call-ring-card { background: #fff; border-radius: 18px; padding: 28px 32px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 260px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.call-ring-card b { font-size: 18px; margin-top: 6px; }
+.call-screen { position: fixed; inset: 0; z-index: 60; background: #020617; display: flex; flex-direction: column; }
+.call-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; gap: 12px; align-items: baseline; padding: 14px 18px; color: #fff; background: linear-gradient(#020617cc, transparent); } .call-top span { color: #94a3b8; font-size: 13px; }
+.call-remote { flex: 1; width: 100%; min-height: 0; object-fit: cover; background: #0f172a; }
+.call-wait { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.call-local { position: absolute; right: 16px; bottom: 96px; width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; border: 2px solid #ffffff55; background: #1e293b; z-index: 3; transform: scaleX(-1); }
+.call-btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.call-btns.bar { position: absolute; left: 0; right: 0; bottom: 20px; z-index: 3; margin: 0; flex-wrap: wrap; }
+.call-btn { border: 0; border-radius: 999px; padding: 11px 20px; font-weight: 600; background: #334155; color: #fff; }
+.call-btn.off { background: #f1f5f9; color: #0f172a; } .call-btn.red { background: #dc2626; } .call-btn.green { background: #16a34a; }
+@media (max-width: 760px) { .call-local { width: 110px; right: 10px; bottom: 90px; } .call-btn { padding: 10px 14px; } }

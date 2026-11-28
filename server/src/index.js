@@ -117,6 +117,20 @@ async function botReply(room, text) {
   }, 1800);
 }
 
+
+// ---- WebRTC call signalling (1:1). Media is peer-to-peer; the server only relays offers, answers and ICE candidates.
+const calls = new Map();      // callId -> { id, caller:{uid,sid,name,color}, calleeUid, calleeSid, state, timer }
+const inCall = new Map();     // uid -> callId
+const userSockets = uid => [...((online.get(uid) || { sockets: new Set() }).sockets)];
+function endCall(call, reason, exceptSid) {
+  if (!call || !calls.has(call.id)) return;
+  calls.delete(call.id); clearTimeout(call.timer);
+  if (inCall.get(call.caller.uid) === call.id) inCall.delete(call.caller.uid);
+  if (inCall.get(call.calleeUid) === call.id) inCall.delete(call.calleeUid);
+  const sids = new Set([call.caller.sid, ...(call.calleeSid ? [call.calleeSid] : userSockets(call.calleeUid))]);
+  for (const sid of sids) if (sid !== exceptSid) io.to(sid).emit('call:ended', { callId: call.id, reason });
+}
+
 io.on('connection', socket => {
   const u = socket.user;
   const uid = String(u._id);
@@ -147,7 +161,45 @@ io.on('connection', socket => {
     } catch (e) { ack && ack({ error: 'Failed to send' }); }
   });
 
+
+
+  socket.on('call:invite', ({ to }, ack) => {
+    ack = typeof ack === 'function' ? ack : () => {};
+    to = String(to || '');
+    if (!to || to === uid) return ack({ error: 'Cannot call this user' });
+    if (!online.has(to)) return ack({ error: 'User is offline' });
+    if (inCall.has(uid) || inCall.has(to)) return ack({ error: 'Someone is already in a call' });
+    const call = { id: Math.random().toString(36).slice(2, 10), caller: { uid, sid: socket.id }, calleeUid: to, calleeSid: null };
+    calls.set(call.id, call); inCall.set(uid, call.id); inCall.set(to, call.id);
+    call.timer = setTimeout(() => endCall(call, 'no-answer'), 30000);
+    for (const sid of userSockets(to)) io.to(sid).emit('call:incoming', { callId: call.id, from: { id: uid, name: u.name, color: u.color } });
+    ack({ ok: true, callId: call.id });
+  });
+  socket.on('call:accept', ({ callId }) => {
+    const call = calls.get(callId);
+    if (!call || call.calleeUid !== uid || call.calleeSid) return;
+    call.calleeSid = socket.id; clearTimeout(call.timer);
+    for (const sid of userSockets(uid)) if (sid !== socket.id) io.to(sid).emit('call:ended', { callId, reason: 'answered-elsewhere' });
+    io.to(call.caller.sid).emit('call:accepted', { callId });
+  });
+  socket.on('call:decline', ({ callId }) => {
+    const call = calls.get(callId);
+    if (call && call.calleeUid === uid && !call.calleeSid) endCall(call, 'declined');
+  });
+  socket.on('call:signal', ({ callId, data }) => {
+    const call = calls.get(callId);
+    if (!call || !call.calleeSid) return;
+    const target = socket.id === call.caller.sid ? call.calleeSid : socket.id === call.calleeSid ? call.caller.sid : null;
+    if (target) io.to(target).emit('call:signal', { callId, data });
+  });
+  socket.on('call:end', ({ callId }) => {
+    const call = calls.get(callId);
+    if (!call) return;
+    if (socket.id === call.caller.sid || socket.id === call.calleeSid || call.calleeUid === uid) endCall(call, socket.id === call.caller.sid && !call.calleeSid ? 'cancelled' : 'hangup', socket.id);
+  });
+
   socket.on('disconnect', () => {
+    for (const c of [...calls.values()]) if (c.caller.sid === socket.id || c.calleeSid === socket.id) endCall(c, 'disconnected', socket.id);
     for (const [roomId, m] of typing) if (m.delete(uid)) emitTyping(roomId);
     const o = online.get(uid);
     if (o) { o.sockets.delete(socket.id); if (!o.sockets.size) online.delete(uid); }
