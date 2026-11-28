@@ -44,4 +44,4 @@ cd ../server && npm start        # open http://localhost:4000
 Socket events: `room:join`, `room:leave`, `message`, `typing`, `presence`, `room:created`, `room:deleted`.
 
 ## Live demo
-Open it here: https://pulsechat.onrender.com (free tier: the first load after 15 minutes idle takes about 30 to 60 seconds). The demo runs on an in-memory MongoDB that reseeds on every start, so data resets when the service restarts. The repo includes a `render.yaml` for one-click deploy.
+Open it here: https://pulsechat-1neh.onrender.com (free tier: the first load after 15 minutes idle takes about 30 to 60 seconds). The demo runs on an in-memory MongoDB that reseeds on every start, so data resets when the service restarts. The repo includes a `render.yaml` for one-click deploy.
